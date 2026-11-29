@@ -242,7 +242,7 @@ def slsqp(
             'ftol': ftol
         }
     )
-    return result
+    return result, best_x
 
 
 TRAJ_DIR = Path(__file__).resolve().parent.parent / "data" / "trajectories"
