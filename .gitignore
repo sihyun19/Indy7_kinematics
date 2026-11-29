@@ -14,3 +14,4 @@ data/trajectories/optimized_trajectory_*.npz
 data/trajectories/optimized_trajectory_*.txt
 data/results/
 .ruff_cache/
+data/*.mp4
