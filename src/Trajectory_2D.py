@@ -98,10 +98,10 @@ def compute_condition_number(
     cond_Y_all = sigmas[-1] / sigmas[0]
     return float(cond_Y_all)
 
-# 제약조건, 다운샘플링 후 *300 벡터  출력
+# 제약조건, 다운샘플링 후 *150 벡터  출력
 def evaluate_constraints(
     fourier_coeffs_21: np.ndarray,
-    time_step: float = 0.05,
+    time_step: float = 0.2,
     period: float = PERIOD,
 ) -> np.ndarray:
   
@@ -215,12 +215,18 @@ def slsqp(
     t, q, qdot, qddot = trajectory_evaluator(coeffs_21)
 
     count = 0
+    best_cond = np.inf
+    best_x = None
     def print_count(xk):
-        nonlocal count
+        nonlocal count, best_cond, best_x
         count += 1
         current_cond = compute_condition_number(xk)
-        print(f"  [반복 {count:2d}] 현재 조건수: {current_cond:.4f}, " f"최소 마진: {evaluate_constraints(xk).min():+.4f}")
-        np.save("temp_coeffs.npy", xk)
+        min_margin = evaluate_constraints(xk).min()
+        print(f"  [반복 {count:2d}] 현재 조건수: {current_cond:.4f}, 최소 마진: {min_margin:+.4f}")
+        if min_margin >= -5e-3 and current_cond < best_cond:
+            best_cond = current_cond
+            best_x = xk.copy()
+            np.save("best_coeffs.npy", best_x)
 
     result = minimize(
         fun = compute_condition_number,
@@ -342,10 +348,10 @@ if __name__ == "__main__":
     print(f"최소 마진(음수면 위반): {np.min(c_vals_test):.4f}")
 
     print(f"--------실행--------")
-    res= slsqp(coeffs_test)
-    if res.success:
+    res, best_x = slsqp(coeffs_test)
+    target = res.x if res.success else best_x
+    if target is not None:
         TRAJ_DIR.mkdir(parents=True, exist_ok=True)
-        save(res.x, TRAJ_DIR, f"_{next_id(TRAJ_DIR):03d}")
-        
+        save(target, TRAJ_DIR, f"_{next_id(TRAJ_DIR):03d}")
     else:
         print(f"최적화 실패: {res.message}")

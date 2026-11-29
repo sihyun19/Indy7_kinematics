@@ -8,6 +8,9 @@ RESULT_DIR = Path(__file__).resolve().parent.parent / "data" / "results"
 from config.indy7_dimensions import TCP_OFFSET
 TCP_POS = np.array([0,0,TCP_OFFSET])
 
+import time
+import mujoco.viewer
+
 def build_model(payload: dict | None = None):
     spec = mujoco.MjSpec.from_file(str(Path(__file__).resolve().parent.parent/"model"/"indy7.urdf" ))
     spec.compiler.fusestatic = False 
@@ -72,6 +75,26 @@ def run_sim(traj_id: int, payload: dict | None = None):
     np.savez(out, **sim_data)
     print(f"저장: {out}  |torque|_max: {np.abs(torque).max(axis=0)}")
     return torque
+
+def view_sim(traj_id: int, payload: dict | None = None):
+    traj = np.load(TRAJ_DIR / f"optimized_trajectory_{traj_id:03d}.npz")
+    model = build_model(payload)
+    data = mujoco.MjData(model)
+    idx = [1, 2, 4]
+    q = traj["q"]
+    step = 40  # 4 kHz(0.00025s) × 40 = 0.01s (100 fps 실시간)
+
+    with mujoco.viewer.launch_passive(model, data) as viewer:
+        i = 0
+        while viewer.is_running():
+            t0 = time.perf_counter()
+            data.qpos[idx] = q[i]
+            mujoco.mj_forward(model, data)
+            viewer.sync()
+            i = (i + step) % len(q)  # 끝나면 반복 재생
+            remain = 0.01 - (time.perf_counter() - t0)
+            if remain > 0:
+                time.sleep(remain)
 
 if __name__ == "__main__":
     traj_id = int(sys.argv[1])
