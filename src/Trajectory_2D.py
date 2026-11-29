@@ -19,6 +19,8 @@ PAYLOAD_CIRCLES = [
 MAX_PAYLOAD1 = np.array([4.6, 0.175, -0.060, 0.215])
 MAX_PAYLOAD2 = np.array([4.6, 0.175, 0.060, 0.215])
 
+PERIOD = 15.0
+
 # 푸리에 계수에 따른 q, qdot, qddot 행렬 생성
 def trajectory_evaluator(
     fourier_coeffs_21 : np.ndarray,
@@ -32,7 +34,7 @@ def trajectory_evaluator(
     # index 14 ~ 17 : a_3,1 ~ a_3,4 (관절 3의 sin 계수 4개)
     # index 18 ~ 20 : b_3,1 ~ b_3,3 (관절 3의 cos 계수 3개)
     time_step : float = 0.01,
-    period : float = 10.0, #기본 각주파수 기본 2pi/(10s)= 0.628rad/s
+    period : float = PERIOD, #기본 각주파수 기본 2pi/(15s)= 0.419rad/s
     q0 : np.ndarray | None = None
 )-> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     if q0 is None:
@@ -74,7 +76,7 @@ def trajectory_evaluator(
 def compute_condition_number(
     fourier_coeffs: np.ndarray,
     time_step: float = 0.01, 
-    period: float = 10.0   
+    period: float = PERIOD   
 ) -> float:
 
     _, q, qdot, qddot = trajectory_evaluator(
@@ -100,7 +102,7 @@ def compute_condition_number(
 def evaluate_constraints(
     fourier_coeffs_21: np.ndarray,
     time_step: float = 0.05,
-    period: float = 15.0,
+    period: float = PERIOD,
 ) -> np.ndarray:
   
     _, q, qdot, qddot = trajectory_evaluator(fourier_coeffs_21, time_step, period)
@@ -284,7 +286,7 @@ def save(optimized_coeffs, out_dir: str | Path  =".", tag =""):
     if not is_valid:
         report_violations(optimized_coeffs, 0.01)
 
-def report_violations(coeffs, time_step=0.01, period=10.0):
+def report_violations(coeffs, time_step=0.01, period=PERIOD):
     c = evaluate_constraints(coeffs, time_step, period)
     N = int(period / time_step)
     specs = [
