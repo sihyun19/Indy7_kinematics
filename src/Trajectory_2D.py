@@ -7,6 +7,7 @@ from Indy7_2D3DOF import INDY7_2D_JOINTS, R_BASE_2D, fk_2D, compute_torque, comp
 from scipy.optimize import minimize
 import csv, re, datetime
 from pathlib import Path
+from scipy.io import savemat
 
 # 실측 외곽 390mm(폭) × 296mm(높이) 기준 3-원 근사 (대칭 보수 반경 r=0.075m)
 PAYLOAD_CIRCLES = [
@@ -278,7 +279,16 @@ def save(optimized_coeffs, out_dir: str | Path  =".", tag =""):
     trajectory_data = np.column_stack([Time_vec[:, None], q, qdot, qddot,torque])
     header_str = "time, q1, q2, q3, qdot1, qdot2, qdot3, qddot1, qddot2, qddot3, torque1, torque2, torque3"
     np.savetxt(out_dir / f"optimized_trajectory{tag}.txt", trajectory_data, fmt="%.8f", delimiter=", ", header=header_str)
-    print(f"최적화 경로가 'optimized_trajectory{tag}.npz' 및 '.txt'에 저장되었습니다.")
+    q_4k = np.zeros((N + 1, 6), dtype=np.float64)
+    q_4k[:-1, [1, 2, 4]] = q
+    q_4k[-1, [1, 2, 4]] = q[0]
+    savemat(out_dir / f"optimized_trajectory{tag}_4kHz.mat", {"q": q_4k})
+    q_500_3dof = q[::8]
+    q_500 = np.zeros((len(q_500_3dof) + 1, 6), dtype=np.float64)
+    q_500[:-1, [1, 2, 4]] = q_500_3dof
+    q_500[-1, [1, 2, 4]] = q_500_3dof[0]
+    savemat(out_dir / f"optimized_trajectory{tag}_500Hz.mat", {"q": q_500})
+    print(f"최적화 경로가 'optimized_trajectory{tag}.npz', '.txt', '_4kHz.mat', '_500Hz.mat'에 저장되었습니다.")
     print(f"q_min        : {np.min(q, axis=0)}")
     print(f"q_max        : {np.max(q, axis=0)}")
     print(f"|qdot|_max   : {np.max(np.abs(qdot), axis=0)}")
