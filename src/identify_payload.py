@@ -8,6 +8,7 @@ from Trajectory_2D import trajectory_evaluator
 import csv, re, datetime
 from pathlib import Path
 import sys
+import scipy.io
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 TRAJ_DIR = Path(__file__).resolve().parent.parent / "data" / "trajectories"
 RESULT_DIR = Path(__file__).resolve().parent.parent / "data" / "results"
@@ -21,10 +22,40 @@ def get_sim_unloaded_data() -> Tuple:
     with np.load(RESULT_DIR / f"trajectory_{traj_id:03d}" / f"sim_unloaded.npz") as unloaded_data:
         return unloaded_data["time"], unloaded_data["q"], unloaded_data["qdot"], unloaded_data["qddot"], unloaded_data["torque"]
 
+def get_real_loaded_data() -> Tuple:
+    loaded_data = scipy.io.loadmat(RESULT_DIR / f"trajectory_{traj_id:03d}" / f"real_loaded_{traj_id:03d}.mat")
+
+    time = loaded_data["time"].ravel()
+    q_raw = loaded_data["q"]
+    q = q_raw[:, [1, 2, 4]]  
+    qdot_raw = loaded_data["qdot"]
+    qdot = qdot_raw[:, [1, 2, 4]]
+    qddot_raw = loaded_data["qddot"]
+    qddot = qddot_raw[:, [1, 2, 4]]
+    torque_raw = loaded_data["torque"]
+    torque = torque_raw[:, [1, 2, 4]]
+
+    return time, q, qdot, qddot, torque
+
+def get_real_unloaded_data() -> Tuple:
+    loaded_data = scipy.io.loadmat(RESULT_DIR / f"trajectory_{traj_id:03d}" / f"real_unloaded_{traj_id:03d}.mat")
+
+    time = loaded_data["time"].ravel()
+    q_raw = loaded_data["q"]
+    q = q_raw[:, [1, 2, 4]]  
+    qdot_raw = loaded_data["qdot"]
+    qdot = qdot_raw[:, [1, 2, 4]]
+    qddot_raw = loaded_data["qddot"]
+    qddot = qddot_raw[:, [1, 2, 4]]
+    torque_raw = loaded_data["torque"]
+    torque = torque_raw[:, [1, 2, 4]]
+
+    return time, q, qdot, qddot, torque
+
 #레그레서 행렬 역연산 
-def inverse_regressor():
-    loaded_time, loaded_q, loaded_qdot, loaded_qddot, loaded_torque = get_sim_loaded_data()
-    unloaded_time, unloaded_q, unloaded_qdot, unloaded_qddot, unloaded_torque = get_sim_unloaded_data()
+def inverse_regressor(loaded_data, unloaded_data):
+    loaded_time, loaded_q, loaded_qdot, loaded_qddot, loaded_torque = loaded_data
+    unloaded_time, unloaded_q, unloaded_qdot, unloaded_qddot, unloaded_torque = unloaded_data
     if not len(loaded_q) == len(unloaded_q) or not np.allclose(loaded_time, unloaded_time) :
         raise ValueError
     N= len(loaded_q)
@@ -45,11 +76,18 @@ def inverse_regressor():
 
 if __name__ == "__main__":
     traj_id = int(sys.argv[1])
-    mass_hat, cx_hat, cy_hat, IO_hat, Icom_hat = inverse_regressor()
+    data_type = sys.argv[2].lower() if len(sys.argv) > 2 else "sim"
+    if data_type == "sim":
+        loaded_data = get_sim_loaded_data()
+        unloaded_data = get_sim_unloaded_data()
+    elif data_type == "real":
+        loaded_data = get_real_loaded_data()
+        unloaded_data = get_real_unloaded_data()
+    else:
+        raise ValueError("Invalid type. Use 'sim' or 'real'.")
+    mass_hat, cx_hat, cy_hat, IO_hat, Icom_hat = inverse_regressor(loaded_data, unloaded_data)
     print(f"추정 파라미터: mass={mass_hat:.4f}, cx={cx_hat:.4f}, cy={cy_hat:.4f}, IO={IO_hat:.4f}, Icom={Icom_hat:.4f}")
 
     
 
     
-
-# 모주코를 이용한 계산값과 비교
