@@ -100,9 +100,9 @@ if __name__ == "__main__":
     traj_id = int(sys.argv[1])
     REAL_PAYLOAD = dict(
         pos=np.array([0.0, 0.0, 0.0]),
-        mass=4.490237,
-        ipos=np.array([0.055465, -0.005954, 0.169077]),
-        inertia=np.array([0.02772, 0.06096, 0.03455]),
+        mass=2.053776,
+        ipos=np.array([0.000021, -0.011542, 0.145788]),
+        inertia=np.array([0.005180, 0.006403, 0.001611]),
     )
     run_sim(traj_id)
     run_sim(traj_id, REAL_PAYLOAD)

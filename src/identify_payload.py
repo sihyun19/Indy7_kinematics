@@ -64,7 +64,13 @@ def inverse_regressor(loaded_data, unloaded_data):
         Y_all[3 * i : 3 * i + 3, :] = compute_regressor(loaded_q[i], loaded_qdot[i], loaded_qddot[i])
     
     delta_tau = (loaded_torque - unloaded_torque).flatten()
-    theta_hat = np.linalg.inv((Y_all.T @ Y_all)) @ Y_all.T @ delta_tau
+    theta_hat_initial = np.linalg.inv((Y_all.T @ Y_all)) @ Y_all.T @ delta_tau
+    error_initial = delta_tau - Y_all @ theta_hat_initial
+    sigma_hat = np.sqrt(np.sum(error_initial.reshape(N, 3) ** 2, axis = 0) / (len(delta_tau) - len(theta_hat_initial)))
+    if sigma_hat < 1e-6:
+        sigma_hat = 1e-6
+    weight = np.tile((1.0/sigma_hat), (N,))
+    theta_hat = np.linalg.lstsq(weight[:, None] * Y_all, weight * delta_tau, rcond=None)[0]
 
     mass_hat = theta_hat[0]
     cx_hat = theta_hat[1]/mass_hat
